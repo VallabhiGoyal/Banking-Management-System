@@ -4,9 +4,9 @@ public class Account {
     private String accountNumber;
     private String customerId;
     private double balance;
-    private String accountType;
+    private AccountType accountType;
 
-    public Account(String accountNumber, String accountType, double balance, String customerId) {
+    public Account(String accountNumber, AccountType accountType, double balance, String customerId) {
         this.accountNumber = accountNumber;
         this.customerId = customerId;
         this.balance = balance;
@@ -37,11 +37,19 @@ public class Account {
         this.balance = balance;
     }
 
-    public String getAccountType() {
+    public AccountType getAccountType() {
         return accountType;
     }
 
-    public void setAccountType(String accountType) {
+    public void setAccountType(AccountType accountType) {
         this.accountType = accountType;
+    }
+
+    @Override
+    public String toString() {
+        return "Account Number : " + accountNumber +
+                "\nCustomer ID   : " + customerId +
+                "\nAccount Type  : " + accountType +
+                "\nBalance       : ₹" + String.format("%.2f", balance);
     }
 }

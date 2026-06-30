@@ -1,6 +1,7 @@
 package domain;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class Transaction {
     private String id;
@@ -9,11 +10,16 @@ public class Transaction {
     private String note;
     private LocalDateTime timestamp;
     private Type type;
+    private double balanceBefore;
+    private double balanceAfter;
 
-    public Transaction(String id, Double amount, String accountNumber, String note, LocalDateTime timestamp, Type type) {
+    public Transaction(String id, Double amount, String accountNumber, double balanceBefore, double balanceAfter, String note, LocalDateTime timestamp, Type type) {
+
         this.id = id;
         this.amount = amount;
         this.accountNumber = accountNumber;
+        this.balanceBefore = balanceBefore;
+        this.balanceAfter = balanceAfter;
         this.note = note;
         this.timestamp = timestamp;
         this.type = type;
@@ -65,5 +71,26 @@ public class Transaction {
 
     public void setType(Type type) {
         this.type = type;
+    }
+
+    public double getBalanceBefore() {
+        return balanceBefore;
+    }
+
+    public double getBalanceAfter() {
+        return balanceAfter;
+    }
+
+    @Override
+    public String toString() {
+        DateTimeFormatter formatter =
+                DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
+        return "Transaction ID : " + id +
+                "\nDate           : " + timestamp.format(formatter) +
+                "\nType           : " + type +
+                "\nAmount         : ₹" + String.format("%.2f", amount) +
+                "\nBalance Before : ₹" + String.format("%.2f", balanceBefore) +
+                "\nBalance After  : ₹" + String.format("%.2f", balanceAfter) +
+                "\nNote           : " + note;
     }
 }

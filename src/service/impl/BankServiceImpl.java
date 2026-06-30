@@ -1,12 +1,14 @@
 package service.impl;
 
-import domain.Account;
-import domain.Customer;
-import domain.Transaction;
-import domain.Type;
+import domain.*;
+import exceptions.AccountNotFoundException;
+import exceptions.InsufficientFundsException;
+import exceptions.ValidationException;
 import repository.AccountRepository;
+import repository.CustomerRepository;
 import repository.TransactionRepository;
 import service.BankService;
+import util.Validation;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -16,18 +18,52 @@ public class BankServiceImpl implements BankService {
     
     private final AccountRepository accountRepository = new AccountRepository();
     private final TransactionRepository transactionRepository = new TransactionRepository();
+    private final CustomerRepository customerRepository = new CustomerRepository();
+
+    private final Validation<String> validateAccountNumber = accountNumber -> {
+        if(accountNumber == null || !accountNumber.matches("^AC\\d{6}$"))
+            throw new ValidationException("Invalid account number");
+    };
+
+    private final Validation<String> validateName = name -> {
+        if(name == null || name.isBlank()) throw new ValidationException("Name is required");
+    };
+
+    private final Validation<String> validateEmail = email -> {
+        if(email == null || !email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) throw new ValidationException("Invalid email format");
+    };
+
+    private final Validation<String> validateType = type -> {
+        if(type == null || !(type.equalsIgnoreCase("SAVINGS") || type.equalsIgnoreCase("CURRENT")))
+            throw new ValidationException("Type must be SAVINGS or CURRENT");
+    };
+
+    private final Validation<Double> validateAmountPositive = amount -> {
+        if(amount == null || amount <= 0)
+            throw new ValidationException("Please enter valid amount");
+    };
 
     @Override
     public String openAccount(String name, String email, String accountType) {
+        validateName.validate(name);
+        validateEmail.validate(email);
+        validateType.validate(accountType);
+
+        if(customerRepository.findByEmail(email).isPresent()){
+            throw new ValidationException("Customer already exists.");
+        }
+
         String customerId = UUID.randomUUID().toString();
 
-        //CHANGE later --> 10 + 1 == AC000011
-        //String accountNumber = UUID.randomUUID().toString();
-        String accountNumber = getAccountNumber();
-        Account account = new Account(accountNumber, accountType, (double) 0 ,customerId);
+        //create customer
+        Customer customer = new Customer(customerId, name, email);
+        customerRepository.save(customer);
 
-        //SAVE
+        //create account
+        String accountNumber = getAccountNumber();
+        Account account = new Account(accountNumber, AccountType.valueOf(accountType.toUpperCase()), (double) 0 ,customerId);
         accountRepository.save(account);
+
         return accountNumber;
     }
 
@@ -40,65 +76,134 @@ public class BankServiceImpl implements BankService {
 
     @Override
     public void deposit(String accountNumber, Double amount, String note) {
-        Account account = accountRepository.findByNumber(accountNumber).orElseThrow(() -> new RuntimeException("Account not found: " + accountNumber));
-        account.setBalance(account.getBalance() + amount);
-        Transaction transaction = new Transaction(account.getAccountNumber(),
-                amount, UUID.randomUUID().toString(), note, LocalDateTime.now(), Type.DEPOSIT);
+        validateAccountNumber.validate(accountNumber);
+        validateAmountPositive.validate(amount);
+        Account account = getAccount(accountNumber);
+        double before = account.getBalance();
+
+        account.setBalance(before + amount);
+
+        double after = account.getBalance();
+
+        Transaction transaction = new Transaction(
+                UUID.randomUUID().toString(),
+                amount,
+                account.getAccountNumber(),
+                before,
+                after,
+                note,
+                LocalDateTime.now(),
+                Type.DEPOSIT
+        );
         transactionRepository.add(transaction);
     }
 
     @Override
     public void withdraw(String accountNumber, Double amount, String note) {
-        Account account = accountRepository.findByNumber(accountNumber).orElseThrow(() -> new RuntimeException("Account not found: " + accountNumber));
+        validateAccountNumber.validate(accountNumber);
+        validateAmountPositive.validate(amount);
+        Account account = getAccount(accountNumber);
         if (account.getBalance() < amount) {
-            throw new RuntimeException("Insufficient Balance");
+            throw new InsufficientFundsException("Insufficient Balance");
         }
-        account.setBalance(account.getBalance() - amount);
-        Transaction transaction = new Transaction(account.getAccountNumber(),
-                amount, UUID.randomUUID().toString(), note, LocalDateTime.now(), Type.WITHDRAW);
+        double before = account.getBalance();
+
+        account.setBalance(before - amount);
+
+        double after = account.getBalance();
+
+        Transaction transaction = new Transaction(
+                UUID.randomUUID().toString(),
+                amount,
+                account.getAccountNumber(),
+                before,
+                after,
+                note,
+                LocalDateTime.now(),
+                Type.WITHDRAW
+        );
         transactionRepository.add(transaction);
     }
 
     @Override
     public void transfer(String senderAccountNumber, String receiverAccountNumber, Double amount, String note) {
+        validateAccountNumber.validate(senderAccountNumber);
+        validateAccountNumber.validate(receiverAccountNumber);
+        validateAmountPositive.validate(amount);
         if(senderAccountNumber.equals(receiverAccountNumber))
-            throw new RuntimeException("Cannot transfer to your own account");
-        Account senderAccount = accountRepository.findByNumber(senderAccountNumber).orElseThrow(() -> new RuntimeException("Sender's Account not found: " + senderAccountNumber));
-        Account receiverAccount = accountRepository.findByNumber(receiverAccountNumber).orElseThrow(() -> new RuntimeException("Receiver's Account not found: " + receiverAccountNumber));
-//        withdraw(senderAccountNumber, amount, "Transferred to: " + receiverAccountNumber + note);
-//        deposit(receiverAccountNumber, amount, "Deposited from: "  + senderAccountNumber + note);
+            throw new ValidationException("Cannot transfer to your own account");
+        Account senderAccount = getAccount(senderAccountNumber);
+        Account receiverAccount = getAccount(receiverAccountNumber);
         if (senderAccount.getBalance() < amount) {
-            throw new RuntimeException("Insufficient Balance");
+            throw new InsufficientFundsException("Insufficient Balance");
         }
-        senderAccount.setBalance(senderAccount.getBalance() - amount);
-        receiverAccount.setBalance(receiverAccount.getBalance() + amount);
+        double senderBefore = senderAccount.getBalance();
 
-        transactionRepository.add(new Transaction(senderAccount.getAccountNumber(),
-                amount, UUID.randomUUID().toString(), note,
-                LocalDateTime.now(), Type.TRANSFER_OUT));
+        senderAccount.setBalance(senderBefore - amount);
 
-        transactionRepository.add(new Transaction(receiverAccount.getAccountNumber(),
-                amount, UUID.randomUUID().toString(), note,
-                LocalDateTime.now(), Type.TRANSFER_OUT));
+        double senderAfter = senderAccount.getBalance();
+
+        transactionRepository.add(new Transaction(
+                UUID.randomUUID().toString(),
+                amount,
+                senderAccount.getAccountNumber(),
+                senderBefore,
+                senderAfter,
+                note,
+                LocalDateTime.now(),
+                Type.TRANSFER_OUT
+        ));
+
+        double receiverBefore = receiverAccount.getBalance();
+
+        receiverAccount.setBalance(receiverBefore + amount);
+
+        double receiverAfter = receiverAccount.getBalance();
+
+        transactionRepository.add(new Transaction(
+                UUID.randomUUID().toString(),
+                amount,
+                receiverAccount.getAccountNumber(),
+                receiverBefore,
+                receiverAfter,
+                note,
+                LocalDateTime.now(),
+                Type.TRANSFER_IN
+        ));
     }
 
     @Override
     public List<Transaction> getStatement(String account) {
-        return transactionRepository.findByAccount(account).stream()
-                .sorted(Comparator.comparing(Transaction::getTimestamp))
+
+        validateAccountNumber.validate(account);
+        getAccount(account);
+
+        return transactionRepository.findByAccount(account)
+                .stream()
+                .sorted(Comparator.comparing(Transaction::getTimestamp).reversed())
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<Account> searchAccountsByCustomerName(String q) {
         String query = (q == null) ? "" : q.toLowerCase();
-        List<Account> result = new ArrayList<>();
 
-        return result;
+        return customerRepository.findAll().stream()
+                .filter(c -> c.getName().toLowerCase().contains(query))
+                .flatMap(c -> accountRepository.findByCustomerId(c.getId()).stream())
+                .sorted(Comparator.comparing(Account::getAccountNumber))
+                .collect(Collectors.toList());
     }
 
     private String getAccountNumber() {
         int size = accountRepository.findAll().size() + 1;
         return String.format("AC%06d", size);
+    }
+
+    private Account getAccount(String accountNumber){
+        validateAccountNumber.validate(accountNumber);
+
+        return accountRepository.findByNumber(accountNumber)
+                .orElseThrow(() -> new AccountNotFoundException("Account not found: " + accountNumber));
     }
 }

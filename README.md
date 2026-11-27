@@ -1,302 +1,168 @@
-# 🏦 Console Banking System
+# Banking Management System
 
-![Java](https://img.shields.io/badge/Java-17+-orange)
-![GitHub](https://img.shields.io/badge/GitHub-Repository-blue)
-![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-brightgreen)
+![Database](https://img.shields.io/badge/Database-H2-blue)
+![API](https://img.shields.io/badge/API-REST-lightgrey)
 
-A menu-driven **Console Banking System** built in **Java** using **Object-Oriented Programming (OOP)** principles and a **layered architecture**. The application simulates core banking operations such as account creation, deposits, withdrawals, fund transfers, transaction history, and customer search while ensuring robust validation and exception handling.
+A REST-based banking application built with Java and Spring Boot. It supports account creation, deposits, withdrawals, transfers, account statements, listing accounts, and searching accounts by customer name. The backend uses Spring Data JPA and an H2 database, with validation and centralized exception handling.
 
----
+## Features
 
-## ✨ Features
+- Open an account (SAVINGS or CURRENT)
+- Deposit and withdraw funds
+- Transfer funds between accounts
+- Retrieve account transaction statements
+- List accounts and search by customer name
+- Account-number and email validation
+- Duplicate customer-email prevention
+- Amount validation (positive, maximum two decimal places, and capped amount)
+- Transaction records with balance-before and balance-after values
+- Transactional operations and pessimistic locking for account balance updates
+- Centralized exception handling with HTTP status codes
 
-- 🆕 Create a new bank account
-- 💰 Deposit money
-- 💸 Withdraw money
-- 🔄 Transfer funds between accounts
-- 📄 View account statement
-- 🔍 Search accounts by customer name
-- 📋 List all accounts
-- ✅ Account number validation
-- ✅ Email validation
-- ✅ Duplicate customer prevention
-- ✅ Detailed transaction history with balance tracking
-- ✅ Balance before and after every transaction
-- ✅ Custom exception handling
-- ✅ Functional interface–based input validation
-- ✅ Transactions sorted by latest first
+## Tech Stack
 
----
+- Java 17
+- Spring Boot
+- Spring MVC / REST
+- Spring Data JPA / Hibernate
+- H2 Database (configured in-memory)
+- Jakarta Bean Validation
+- Maven
+- Lombok
 
-## 🏗️ Architecture
-
-The project follows a layered architecture to keep the code modular and maintainable.
-
-```text
-                +-------------------+
-                |       Main        |
-                |   (Console UI)    |
-                +---------+---------+
-                          |
-                          v
-                +-------------------+
-                |   Service Layer   |
-                | Business Logic    |
-                +---------+---------+
-                          |
-                          v
-                +-------------------+
-                | Repository Layer  |
-                | Data Management   |
-                +---------+---------+
-                          |
-                          v
-                +-------------------+
-                |   Domain Models   |
-                +-------------------+
-```
-
----
-
-## 🛠️ Tech Stack
-
-- Java
-- Object-Oriented Programming (OOP)
-- Java Collections Framework
-- Java Streams API
-- Lambda Expressions
-- Functional Interfaces
-- UUID
-- Exception Handling
-- IntelliJ IDEA
-- Git
-- GitHub
-
----
-
-## 📂 Project Structure
+## Project Structure
 
 ```text
-bank-app/
-│
-├── src/
-│
-├── app/
-│   └── Main.java
-│
-├── domain/
-│   ├── Account.java
-│   ├── AccountType.java
-│   ├── Customer.java
-│   ├── Transaction.java
-│   └── Type.java
-│
-├── repository/
-│   ├── AccountRepository.java
-│   ├── CustomerRepository.java
-│   └── TransactionRepository.java
-│
-├── service/
-│   ├── BankService.java
-│   └── impl/
-│       └── BankServiceImpl.java
-│
-├── exceptions/
-│   ├── ValidationException.java
-│   ├── AccountNotFoundException.java
-│   └── InsufficientFundsException.java
-│
-├── util/
-│   └── Validation.java
-│
+Banking-Management-System/
+├── backend/
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/com/vallabhi/bank/
+│       │   ├── controller/       # REST endpoints
+│       │   ├── domain/           # JPA entities and enums
+│       │   ├── dto/              # Request and response records
+│       │   ├── exceptions/        # Custom exceptions and advice
+│       │   ├── repository/        # Spring Data repositories
+│       │   ├── service/           # Service interface
+│       │   ├── service/impl/      # Banking business logic
+│       │   └── util/              # Validation functional interface
+│       └── resources/
+│           └── application.properties
 └── README.md
 ```
 
----
+## Getting Started
 
-## 🚀 How to Run
+### Prerequisites
 
-### 1. Clone the repository
+- JDK 17 or later
+- Maven installed (the Maven wrapper scripts in this repository currently lack the wrapper configuration/JAR and may not work)
 
-```bash
-git clone https://github.com/VallabhiGoyal/Banking-Management-System.git
+### Run the backend
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/VallabhiGoyal/Banking-Management-System.git
+   cd Banking-Management-System/backend
+   ```
+
+2. Run the application using Maven:
+
+   ```bash
+   mvn spring-boot:run
+   ```
+
+   Or build and run the JAR:
+
+   ```bash
+   mvn clean package
+   java -jar target/bank-0.0.1-SNAPSHOT.jar
+   ```
+
+The API runs on `http://localhost:8080` by default. The configured H2 database is in-memory, so data is not retained after the application stops.
+
+## API Endpoints
+
+| Method | Endpoint | Description | Request body |
+|---|---|---|---|
+| POST | `/api/accounts` | Open an account | `customerName`, `email`, `accountType` |
+| POST | `/api/accounts/{accountNumber}/deposit` | Deposit funds | `amount`, optional `note` |
+| POST | `/api/accounts/{accountNumber}/withdraw` | Withdraw funds | `amount`, optional `note` |
+| POST | `/api/transfers` | Transfer between accounts | `fromAccount`, `toAccount`, `amount`, optional `note` |
+| GET | `/api/accounts/{accountNumber}/statement` | Get account statement | — |
+| GET | `/api/accounts` | List all accounts | — |
+| GET | `/api/accounts?name={customerName}` | Search by customer name | — |
+
+### Sample requests
+
+#### Open an account
+
+```http
+POST /api/accounts
+Content-Type: application/json
 ```
 
-### 2. Open the project
-
-Open the project using **IntelliJ IDEA**.
-
-### 3. Navigate to
-
-```text
-src/app/Main.java
+```json
+{
+  "customerName": "Jane Doe",
+  "email": "jane@example.com",
+  "accountType": "SAVINGS"
+}
 ```
 
-### 4. Compile and run `Main.java`
+#### Deposit / withdraw
 
-### 5. Use the console menu to perform banking operations.
-
----
-
-## 📋 Application Menu
-
-```text
-1. Open Account
-2. Deposit
-3. Withdraw
-4. Transfer
-5. Account Statement
-6. List Accounts
-7. Search Accounts by Customer Name
-0. Exit
+```http
+POST /api/accounts/AC000001/deposit
+Content-Type: application/json
 ```
 
----
-
-## 📸 Sample Output
-
-```text
-Welcome to Console Bank
-
-1) Open Account
-2) Deposit
-3) Withdraw
-4) Transfer
-5) Account Statement
-6) List Accounts
-7) Search Accounts by Customer Name
-0) Exit
-
-CHOOSE: 1
-
-Customer Name:
-Java
-
-Customer Email:
-java@oracle.com
-
-Account Type:
-SAVINGS
-
-Initial Deposit:
-1000
-
-Account opened: AC000001
+```json
+{
+  "amount": 500.00,
+  "note": "Cash deposit"
+}
 ```
 
----
+Use the corresponding `/withdraw` endpoint for withdrawals.
 
-## 📖 Concepts Used
+#### Transfer
 
-### Object-Oriented Programming
+```http
+POST /api/transfers
+Content-Type: application/json
+```
 
-- Encapsulation
-- Abstraction
-- Layered Architecture
+```json
+{
+  "fromAccount": "AC000001",
+  "toAccount": "AC000002",
+  "amount": 250.00,
+  "note": "Transfer"
+}
+```
 
-### Java Collections
+#### Search accounts
 
-- HashMap
-- ArrayList
+```http
+GET /api/accounts?name=Jane
+```
 
-### Java Features
+### Account numbering
 
-- Streams API
-- Lambda Expressions
-- Optional
-- UUID
-- Enums
+Account numbers follow the format `AC` followed by six digits (for example, `AC000001`).
 
-### Exception Handling
+## H2 Console
 
-- Custom Exceptions
-- Validation
+The H2 console is enabled in the configuration. When the application is running, access:
 
-### Functional Programming
+`http://localhost:8080/h2-console`
 
-- Functional Interfaces
+Use the configured connection details:
 
----
-
-## 🎯 Design Principles
-
-- Layered Architecture
-- Separation of Concerns
-- Single Responsibility Principle (SRP)
-- Repository Pattern
-- Interface-based Design
-
----
-
-## ✅ Validations Implemented
-
-- Customer name validation
-- Email format validation
-- Positive transaction amount validation
-- Account number format validation (`AC000001`)
-- Duplicate customer detection
-- Self-transfer prevention
-- Insufficient balance validation
-- Account existence verification
-
----
-
-## 📚 Key Learnings
-
-Through this project, I gained practical experience with:
-
-- Object-Oriented Programming (OOP)
-- Layered application architecture
-- Java Collections Framework
-- Java Streams API
-- Functional Interfaces
-- Exception Handling
-- Git & GitHub workflow
-- Clean code organization
-
----
-
-## 🌟 Project Highlights
-
-- Clean layered architecture
-- Menu-driven console application
-- Custom exception handling
-- Java Streams API
-- Functional interface–based validation
-- Enum usage
-- UUID-based transaction IDs
-- Detailed transaction history with balance tracking
-- Search functionality using Java Streams
-
----
-
-## 📈 Future Enhancements
-
-- Persist data using JDBC and MySQL
-- Build REST APIs using Spring Boot
-- Integrate Spring Data JPA & Hibernate
-- Add user authentication and authorization
-- Export account statements
-- Unit testing using JUnit 5
-- Logging using SLF4J / Logback
-
----
-
-## 👩‍💻 Author
-
-**Vallabhi Goyal**
-
-- GitHub: https://github.com/VallabhiGoyal
-- LinkedIn: https://www.linkedin.com/in/vallabhi-goyal/
-
----
-
-## 📄 License
-
-This project is intended for learning and educational purposes.
-
----
-
-## ⭐ Support
-
-If you found this project helpful, consider giving it a ⭐ on GitHub!
+- JDBC URL: `jdbc:h2:mem:bankdb`
+- Username: `sa`
+- Password: *(blank)*

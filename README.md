@@ -2,54 +2,101 @@
 
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-brightgreen)
+![React](https://img.shields.io/badge/React-19-blue)
 ![Database](https://img.shields.io/badge/Database-H2-blue)
 ![API](https://img.shields.io/badge/API-REST-lightgrey)
 
-A REST-based banking application built with Java and Spring Boot. It supports account creation, deposits, withdrawals, transfers, account statements, listing accounts, and searching accounts by customer name. The backend uses Spring Data JPA and an H2 database, with validation and centralized exception handling.
+A full-stack Banking Management System built using **Java, Spring Boot, React, and H2 Database**. The application provides banking operations including account creation, deposits, withdrawals, fund transfers, transaction statements, and account search.
+
+The backend follows a layered architecture with REST APIs, Spring Data JPA, validation, transactional operations, and centralized exception handling. The frontend provides an interactive interface for managing accounts and performing banking operations.
 
 ## Features
 
-- Open an account (SAVINGS or CURRENT)
-- Deposit and withdraw funds
-- Transfer funds between accounts
-- Retrieve account transaction statements
-- List accounts and search by customer name
-- Account-number and email validation
-- Duplicate customer-email prevention
-- Amount validation (positive, maximum two decimal places, and capped amount)
-- Transaction records with balance-before and balance-after values
-- Transactional operations and pessimistic locking for account balance updates
-- Centralized exception handling with HTTP status codes
+- **Account Management**
+  - Open Savings or Current accounts.
+  - View all accounts.
+  - Search accounts by customer name.
+
+- **Banking Operations**
+  - Deposit funds.
+  - Withdraw funds with insufficient-balance validation.
+  - Transfer funds between accounts.
+
+- **Transaction Statements**
+  - View account transaction history.
+  - Track transaction amounts and balance before and after transactions.
+  - View transaction details and notes.
+
+- **Validation & Error Handling**
+  - Account number validation.
+  - Email validation and duplicate-email prevention.
+  - Amount validation (positive values, maximum two decimal places, and amount limit).
+  - Centralized exception handling with appropriate HTTP status codes.
+
+- **Backend Reliability**
+  - Transactional banking operations.
+  - Pessimistic locking for account balance updates.
+  - Lock ordering during transfers to reduce deadlock risk.
+
+- **Frontend**
+  - React-based user interface.
+  - Client-side validation.
+  - Loading, success, and error states.
+  - Navigation between banking operations.
 
 ## Tech Stack
 
+### Backend
 - Java 17
 - Spring Boot
-- Spring MVC / REST
-- Spring Data JPA / Hibernate
-- H2 Database (configured in-memory)
+- Spring MVC
+- Spring Data JPA
+- Hibernate
+- H2 Database
 - Jakarta Bean Validation
 - Maven
 - Lombok
+
+### Frontend
+- React 19
+- JavaScript (ES6+)
+- React Router
+- Axios
+- Vite
+- CSS
 
 ## Project Structure
 
 ```text
 Banking-Management-System/
 ├── backend/
-│   ├── pom.xml
-│   └── src/
-│       ├── main/java/com/vallabhi/bank/
-│       │   ├── controller/       # REST endpoints
-│       │   ├── domain/           # JPA entities and enums
-│       │   ├── dto/              # Request and response records
-│       │   ├── exceptions/        # Custom exceptions and advice
-│       │   ├── repository/        # Spring Data repositories
-│       │   ├── service/           # Service interface
-│       │   ├── service/impl/      # Banking business logic
-│       │   └── util/              # Validation functional interface
-│       └── resources/
-│           └── application.properties
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/vallabhi/bank/
+│   │   │   │   ├── controller/
+│   │   │   │   ├── domain/
+│   │   │   │   ├── dto/
+│   │   │   │   ├── exceptions/
+│   │   │   │   ├── repository/
+│   │   │   │   ├── service/
+│   │   │   │   └── util/
+│   │   │   └── resources/
+│   │   └── test/
+│   └── pom.xml
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── package.json
+│   └── vite.config.js
+│
+├── .gitignore
 └── README.md
 ```
 
@@ -57,53 +104,91 @@ Banking-Management-System/
 
 ### Prerequisites
 
-- JDK 17 or later
-- Maven installed (the Maven wrapper scripts in this repository currently lack the wrapper configuration/JAR and may not work)
+- Java 17 or later
+- Maven
+- Node.js
+- npm
 
-### Run the backend
+### 1. Clone the repository
 
-1. Clone the repository:
+```bash
+git clone https://github.com/VallabhiGoyal/Banking-Management-System.git
+cd Banking-Management-System
+```
 
-   ```bash
-   git clone https://github.com/VallabhiGoyal/Banking-Management-System.git
-   cd Banking-Management-System/backend
-   ```
+### 2. Run the Backend
 
-2. Run the application using Maven:
+Navigate to the backend directory:
 
-   ```bash
-   mvn spring-boot:run
-   ```
+```bash
+cd backend
+```
 
-   Or build and run the JAR:
+Run the Spring Boot application:
 
-   ```bash
-   mvn clean package
-   java -jar target/bank-0.0.1-SNAPSHOT.jar
-   ```
+```bash
+mvn spring-boot:run
+```
 
-The API runs on `http://localhost:8080` by default. The configured H2 database is in-memory, so data is not retained after the application stops.
+Alternatively, build the application:
+
+```bash
+mvn clean package
+```
+
+Then run the generated JAR:
+
+```bash
+java -jar target/bank-0.0.1-SNAPSHOT.jar
+```
+
+The backend runs at:
+
+`http://localhost:8080`
+
+### 3. Run the Frontend
+
+Open another terminal and navigate to the frontend directory from the project root:
+
+```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+The frontend runs at:
+
+`http://localhost:5173`
+
+The Vite development server proxies API requests from `/api` to the Spring Boot backend running on port 8080.
 
 ## API Endpoints
 
-| Method | Endpoint | Description | Request body |
-|---|---|---|---|
-| POST | `/api/accounts` | Open an account | `customerName`, `email`, `accountType` |
-| POST | `/api/accounts/{accountNumber}/deposit` | Deposit funds | `amount`, optional `note` |
-| POST | `/api/accounts/{accountNumber}/withdraw` | Withdraw funds | `amount`, optional `note` |
-| POST | `/api/transfers` | Transfer between accounts | `fromAccount`, `toAccount`, `amount`, optional `note` |
-| GET | `/api/accounts/{accountNumber}/statement` | Get account statement | — |
-| GET | `/api/accounts` | List all accounts | — |
-| GET | `/api/accounts?name={customerName}` | Search by customer name | — |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/accounts` | Open a new account |
+| GET | `/api/accounts` | Retrieve all accounts |
+| GET | `/api/accounts?name={customerName}` | Search accounts by customer name |
+| POST | `/api/accounts/{accountNumber}/deposit` | Deposit funds |
+| POST | `/api/accounts/{accountNumber}/withdraw` | Withdraw funds |
+| POST | `/api/transfers` | Transfer funds between accounts |
+| GET | `/api/accounts/{accountNumber}/statement` | Retrieve transaction statement |
 
-### Sample requests
+## Sample API Requests
 
-#### Open an account
+### Open an Account
 
-```http
-POST /api/accounts
-Content-Type: application/json
-```
+**POST** `/api/accounts`
 
 ```json
 {
@@ -113,12 +198,9 @@ Content-Type: application/json
 }
 ```
 
-#### Deposit / withdraw
+### Deposit / Withdraw
 
-```http
-POST /api/accounts/AC000001/deposit
-Content-Type: application/json
-```
+**POST** `/api/accounts/AC000001/deposit`
 
 ```json
 {
@@ -127,14 +209,11 @@ Content-Type: application/json
 }
 ```
 
-Use the corresponding `/withdraw` endpoint for withdrawals.
+For withdrawals, use the corresponding `/withdraw` endpoint.
 
-#### Transfer
+### Transfer Funds
 
-```http
-POST /api/transfers
-Content-Type: application/json
-```
+**POST** `/api/transfers`
 
 ```json
 {
@@ -145,24 +224,54 @@ Content-Type: application/json
 }
 ```
 
-#### Search accounts
+### Search Accounts
 
-```http
-GET /api/accounts?name=Jane
-```
+**GET** `/api/accounts?name=Jane`
 
-### Account numbering
+### Retrieve Statement
 
-Account numbers follow the format `AC` followed by six digits (for example, `AC000001`).
+**GET** `/api/accounts/AC000001/statement`
 
-## H2 Console
+## Account Number Format
 
-The H2 console is enabled in the configuration. When the application is running, access:
+Account numbers follow the format:
+
+`AC` followed by six digits.
+
+Example: `AC000001`
+
+## Database
+
+The project uses an H2 in-memory database.
+
+| Property | Value |
+|---|---|
+| Database | H2 |
+| JDBC URL | `jdbc:h2:mem:bankdb` |
+| Username | `sa` |
+| Password | Empty |
+| Persistence | In-memory |
+
+The database is reset when the backend application restarts.
+
+### H2 Console
+
+The H2 console is available at:
 
 `http://localhost:8080/h2-console`
 
-Use the configured connection details:
+Use the following connection details:
 
 - JDBC URL: `jdbc:h2:mem:bankdb`
 - Username: `sa`
-- Password: *(blank)*
+- Password: Leave blank
+
+## Future Improvements
+
+- Persistent database integration.
+- Authentication and authorization.
+- Improved UI and responsive design.
+- Automated backend testing.
+- Deployment.
+
+---
